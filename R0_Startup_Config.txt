@@ -1,0 +1,112 @@
+!
+! Cisco IOS Software - Router R0 Startup Configuration
+! Lab: Extended ACL Configuration Lab 2416509
+! Date: March 19, 2026
+! Platform: Cisco Packet Tracer (Cisco 2911 / ISR)
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+no service password-encryption
+!
+hostname R0
+!
+enable secret 5 $1$mERr$cisco123
+!
+no ip domain-lookup
+!
+spanning-tree mode pvst
+!
+!
+! ========================
+!  INTERFACE CONFIGURATION
+! ========================
+!
+interface GigabitEthernet0/0
+ description LAN1 - 10.10.10.0/24 (PC1, PC2)
+ ip address 10.10.10.1 255.255.255.0
+ ip access-group 100 in
+ duplex auto
+ speed auto
+ no shutdown
+!
+interface GigabitEthernet0/1
+ description LAN2 - 10.10.20.0/24 (PC0)
+ ip address 10.10.20.1 255.255.255.0
+ ip access-group LAN2_ACL in
+ duplex auto
+ speed auto
+ no shutdown
+!
+interface GigabitEthernet0/2
+ description LAN3 - Server - 10.10.30.0/24
+ ip address 10.10.30.1 255.255.255.0
+ duplex auto
+ speed auto
+ no shutdown
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+!
+! ========================
+!  IP ADDRESS ROUTING
+! ========================
+!
+ip classless
+!
+! ========================
+!  ACCESS CONTROL LISTS
+! ========================
+!
+! --- ACL 100: Extended Numbered ACL for LAN1 ---
+! Policy: Permit FTP (TCP/21) and ICMP from LAN1 to Server only.
+! All other traffic denied by implicit deny-all.
+!
+access-list 100 remark *** LAN1 Policy - Permit FTP and ICMP to Server ***
+access-list 100 permit tcp 10.10.10.0 0.0.0.255 10.10.30.0 0.0.0.255 eq 21
+access-list 100 permit icmp 10.10.10.0 0.0.0.255 10.10.30.0 0.0.0.255
+!
+! --- LAN2_ACL: Extended Named ACL for LAN2 ---
+! Policy: Permit HTTP (TCP/80) and ICMP from LAN2 to Server.
+!         Explicitly deny FTP (TCP/21). Deny all other traffic.
+!
+ip access-list extended LAN2_ACL
+ remark *** LAN2 Policy - Permit HTTP and ICMP, Block FTP ***
+ 10 permit tcp 10.10.20.0 0.0.0.255 10.10.30.0 0.0.0.255 eq 80
+ 20 permit icmp 10.10.20.0 0.0.0.255 10.10.30.0 0.0.0.255
+ 30 deny tcp 10.10.20.0 0.0.0.255 10.10.30.0 0.0.0.255 eq 21
+ 40 deny ip any any
+!
+!
+! ========================
+!  LINE CONFIGURATION
+! ========================
+!
+line con 0
+ password cisco
+ login
+!
+line aux 0
+!
+line vty 0 4
+ login
+!
+!
+end
+!
+! ========================
+!  END OF CONFIGURATION
+! ========================
+!
+! Verification Commands:
+!
+!   R0# show running-config
+!   R0# show access-lists
+!   R0# show ip interface GigabitEthernet0/0
+!   R0# show ip interface GigabitEthernet0/1
+!   R0# show ip interface GigabitEthernet0/2
+!   R0# show ip interface brief
+!   R0# show running-config | section access-list
+!   R0# show running-config | section ip access-list
